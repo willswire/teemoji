@@ -101,6 +101,27 @@ final class TeemojiTests: XCTestCase {
             "Output should not end directly with the input, it should have an emoji suffix.")
     }
 
+    func testLineStartingWithEmojiPassesThrough() throws {
+        let input = "🍺  /opt/homebrew/Cellar/teemoji/0.0.6: 9 files, 385.6KB, built in 0 seconds"
+        let output = try runTeemoji(inputs: ["\(input)\n"])
+        XCTAssertEqual(output, "\(input)\n", "A line that already starts with an emoji should be unchanged.")
+    }
+
+    func testLineStartingWithEmojiPassesThroughWhenReversed() throws {
+        let input = "✅ All checks passed"
+        let output = try runTeemoji(inputs: ["\(input)\n"], arguments: ["-r"])
+        XCTAssertEqual(output, "\(input)\n", "A line that already starts with an emoji should be unchanged.")
+    }
+
+    func testLinesStartingWithTextSymbolsStillGetEmoji() throws {
+        // Digits and "#" carry the Unicode Emoji property but are not rendered as emoji.
+        for input in ["1 file changed", "# Heading"] {
+            let output = try runTeemoji(inputs: ["\(input)\n"])
+            XCTAssertNotEqual(output, "\(input)\n", "\"\(input)\" should still get an emoji prefix.")
+            XCTAssertTrue(output.hasSuffix(" \(input)\n"), "Output should end with the original line.")
+        }
+    }
+
     func testIgnoreSigInt() throws {
         // Simulate sending SIGINT using a process group or similar to make sure it's ignored
         // Note: This test requires specific setup and may not be fully feasible in some test environments

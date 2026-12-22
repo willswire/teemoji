@@ -135,17 +135,24 @@ struct Teemoji {
         }
 
         while let line = readLine() {
-            let predictionLabel: String
-            do {
-                let prediction = try model.prediction(text: line)
-                predictionLabel = prediction.label
-            } catch {
-                predictionLabel = "❓"
-            }
+            let outputLine: String
+            if startsWithEmoji(line) {
+                // The line already carries an emoji (for example Homebrew's "🍺" summary),
+                // so pass it through unchanged rather than adding a second one.
+                outputLine = "\(line)\n"
+            } else {
+                let predictionLabel: String
+                do {
+                    let prediction = try model.prediction(text: line)
+                    predictionLabel = prediction.label
+                } catch {
+                    predictionLabel = "❓"
+                }
 
-            var outputLine = "\(predictionLabel) \(line)\n"
-            if options.reverse {
-                outputLine = "\(line) \(predictionLabel)\n"
+                outputLine =
+                    options.reverse
+                    ? "\(line) \(predictionLabel)\n"
+                    : "\(predictionLabel) \(line)\n"
             }
 
             if fputs(outputLine, stdout) < 0 {
@@ -157,6 +164,21 @@ struct Teemoji {
         }
 
         exit(exitStatus)
+    }
+
+    /// Returns whether `line` begins with an emoji.
+    ///
+    /// Only characters that render as emoji count. Digits, `#`, `*`, `©` and similar
+    /// characters carry the Unicode `Emoji` property but display as text unless followed
+    /// by the emoji variation selector (U+FE0F), so they are only treated as emoji then.
+    static func startsWithEmoji(_ line: String) -> Bool {
+        guard let first = line.first else { return false }
+        let scalars = first.unicodeScalars
+        if scalars.contains(where: { $0.properties.isEmojiPresentation }) {
+            return true
+        }
+        return scalars.first?.properties.isEmoji == true
+            && scalars.contains("\u{FE0F}")
     }
 
     /// Prints usage, matching FreeBSD tee's style.
