@@ -7,6 +7,7 @@
 ## Features
 
 - **Emoji Prediction:** Uses a Core ML model to intelligently select emojis based on the input text.
+- **No Double Emoji:** Lines that already start with an emoji (like Homebrew's `🍺` summary) pass through unchanged.
 - **Standard I/O Support:** Reads from standard input and writes to both standard output and specified files.
 - **File Handling Options:** Choose to append to existing files or overwrite them.
 - **Easy Integration:** Seamlessly fits into your existing shell pipelines.
